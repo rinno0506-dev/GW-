@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>GW模試🌸</title>
+
+<style>
+body {
+  font-family: sans-serif;
+  background:#ffeef5;
+  padding:20px;
+}
+
+.card {
+  background:white;
+  padding:20px;
+  border-radius:20px;
+  margin-bottom:20px;
+}
+
+.btn {
+  display:block;
+  width:100%;
+  margin:8px 0;
+  padding:10px;
+  border-radius:20px;
+  border:none;
+  background:#eee;
+}
+
+.selected {
+  background:#ffd1dc;
+}
+
+.correct {
+  background:#a8e6cf;
+}
+
+.wrong {
+  background:#ffaaa5;
+}
+
+.mainBtn {
+  width:100%;
+  background:#ff9aa2;
+  color:white;
+  padding:12px;
+  border:none;
+  border-radius:20px;
+  margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<h2>🌸 GW模試 🌸</h2>
+
+<div id="setup" class="card">
+  <select id="count">
+    <option value="20">20問</option>
+    <option value="50">50問</option>
+    <option value="100">100問</option>
+    <option value="150">150問</option>
+  </select>
+  <button class="mainBtn" onclick="start()">開始</button>
+</div>
+
+<div id="quiz" class="card" style="display:none;">
+  <div id="q"></div>
+  <div id="a"></div>
+  <button id="submitBtn" class="mainBtn" onclick="submitAnswer()">回答</button>
+  <div id="ex"></div>
+  <button id="nextBtn" class="mainBtn" style="display:none;" onclick="nextQuestion()">次へ</button>
+</div>
+
+<div id="result" class="card" style="display:none;"></div>
+
+<script>
+const base = [
+  {q:"インセプションの目的は？", a:["開発","見積と計画","テスト","配備"], correct:[1], multi:false},
+  {q:"バックログとは？", a:["設計書","タスク一覧","DB","サーバ"], correct:[1], multi:false},
+  {q:"Three Amigosは？", a:["BA","Dev","QA","PM"], correct:[0,1,2], multi:true},
+  {q:"UI定義は？", a:["XML","JSON","PCF","HTML"], correct:[2], multi:false},
+  {q:"E2Eテストは？", a:["部分","全体","UI","DB"], correct:[1], multi:false}
+];
+
+let questions = [];
+let i = 0;
+let score = 0;
+let sel = [];
+
+function shuffle(arr){
+  for(let i = arr.length - 1; i > 0; i--){
+    let j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+function start(){
+  let count = parseInt(document.getElementById("count").value);
+
+  questions = [];
+  while(questions.length < count){
+    let copiedBase = [...base];
+    shuffle(copiedBase);
+    questions = questions.concat(copiedBase);
+  }
+
+  questions = questions.slice(0, count);
+  i = 0;
+  score = 0;
+
+  document.getElementById("setup").style.display = "none";
+  document.getElementById("quiz").style.display = "block";
+  document.getElementById("result").style.display = "none";
+
+  show();
+}
+
+function show(){
+  let q = questions[i];
+  sel = [];
+
+  document.getElementById("q").innerHTML = "Q" + (i + 1) + "：" + q.q;
+
+  let html = "";
+  q.a.forEach((opt, n) => {
+    html += `<button class="btn" onclick="selectAnswer(this, ${n})">${opt}</button>`;
+  });
+
+  document.getElementById("a").innerHTML = html;
+  document.getElementById("ex").innerHTML = "";
+  document.getElementById("nextBtn").style.display = "none";
+  document.getElementById("submitBtn").style.display = "block";
+  document.getElementById("submitBtn").disabled = false;
+}
+
+function selectAnswer(btn, n){
+  let q = questions[i];
+
+  if(q.multi){
+    if(sel.includes(n)){
+      sel = sel.filter(x => x !== n);
+      btn.classList.remove("selected");
+    }else{
+      sel.push(n);
+      btn.classList.add("selected");
+    }
+  }else{
+    sel = [n];
+    document.querySelectorAll(".btn").forEach(b => b.classList.remove("selected"));
+    btn.classList.add("selected");
+  }
+}
+
+function submitAnswer(){
+  if(sel.length === 0){
+    alert("選択して！");
+    return;
+  }
+
+  let q = questions[i];
+  let sortedSel = [...sel].sort((a, b) => a - b);
+  let sortedCorrect = [...q.correct].sort((a, b) => a - b);
+  let ok = JSON.stringify(sortedSel) === JSON.stringify(sortedCorrect);
+
+  document.querySelectorAll(".btn").forEach((b, n) => {
+    if(q.correct.includes(n)) b.classList.add("correct");
+    if(sel.includes(n) && !q.correct.includes(n)) b.classList.add("wrong");
+    b.disabled = true;
+  });
+
+  if(ok){
+    score++;
+    document.getElementById("ex").innerHTML = "✅ 正解！";
+  }else{
+    document.getElementById("ex").innerHTML = "❌ 不正解！";
+  }
+
+  document.getElementById("submitBtn").disabled = true;
+  document.getElementById("submitBtn").style.display = "none";
+  document.getElementById("nextBtn").style.display = "block";
+}
+
+function nextQuestion(){
+  i++;
+
+  if(i < questions.length){
+    show();
+  }else{
+    document.getElementById("quiz").style.display = "none";
+    document.getElementById("result").style.display = "block";
+    document.getElementById("result").innerHTML = "スコア：" + score + "/" + questions.length;
+  }
+}
+</script>
+
+</body>
+</html>
